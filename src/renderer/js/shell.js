@@ -3,6 +3,9 @@
 const api = window.crunchy
 const $ = (id) => document.getElementById(id)
 
+// платформа нужна CSS: на Linux нет накладки с кнопками окна
+document.body.dataset.platform = api.platform || ''
+
 const el = {
   tabs: $('tabs'),
   newTab: $('newTab'),

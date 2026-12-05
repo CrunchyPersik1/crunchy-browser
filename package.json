@@ -10,7 +10,8 @@
   "scripts": {
     "start": "electron .",
     "dist": "electron-builder --win nsis --x64",
-    "icon": "node tools/makeicon.js"
+    "icon": "node tools/makeicon.js",
+    "dist:linux": "electron-builder --linux AppImage deb --x64"
   },
   "dependencies": {
     "adm-zip": "^0.5.16",
@@ -66,6 +67,25 @@
       "installerIcon": "build/icon.ico",
       "uninstallerIcon": "build/icon.ico",
       "installerHeaderIcon": "build/icon.ico"
+    },
+    "linux": {
+      "target": [
+        "AppImage",
+        "deb"
+      ],
+      "category": "Network",
+      "icon": "build/icon.png",
+      "maintainer": "CrunchyPersik1 <213240826+CrunchyPersik1@users.noreply.github.com>",
+      "synopsis": "Браузер на Chromium",
+      "description": "CrunchyBrowser — браузер на Chromium (Electron) с вкладками, паролями, прокси и блокировкой рекламы.",
+      "desktop": {
+        "entry": {
+          "Name": "CrunchyBrowser",
+          "Comment": "Браузер на Chromium",
+          "Categories": "Network;WebBrowser;"
+        }
+      },
+      "artifactName": "CrunchyBrowser-${version}-${arch}.${ext}"
     }
   },
   "repository": {

@@ -25,6 +25,12 @@ body {
   flex: 0 0 auto;
 }
 
+/* На Linux окно с системной рамкой — кнопки рисует оконный менеджер,
+   поэтому место под накладку не оставляем */
+body[data-platform='linux'] .titlebar {
+  padding-right: 8px;
+}
+
 .tabs {
   display: flex;
   align-items: flex-end;

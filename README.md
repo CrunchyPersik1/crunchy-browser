@@ -7,6 +7,8 @@
 
 ## Установка
 
+**Windows**
+
 1. Скачать `CrunchyBrowser-Setup-1.0.0.exe` со страницы [Releases](../../releases).
 2. Запустить. Права администратора не нужны — ставится в профиль пользователя.
 3. Ярлык появится на рабочем столе и в меню «Пуск».
@@ -17,6 +19,24 @@
 
 Портативную сборку можно сделать самому: `npm run dist` создаст рядом с установщиком папку
 `dist/win-unpacked` — её можно запускать без установки, просто `CrunchyBrowser.exe`.
+
+**Linux**
+
+В релизах лежат `CrunchyBrowser-1.0.0-x64.AppImage` и `.deb` (собираются на ubuntu-latest):
+
+```bash
+# AppImage — ничего ставить не надо
+chmod +x CrunchyBrowser-1.0.0-x64.AppImage
+./CrunchyBrowser-1.0.0-x64.AppImage
+
+# или deb
+sudo dpkg -i CrunchyBrowser-1.0.0-x64.deb
+```
+
+> Linux-сборка сделана на CI и вживую мной не запускалась — Linux под рукой не было.
+> Если что-то не открывается, присылайте Issue с выводом из терминала, поправлю.
+> На Linux окно с системной рамкой (кнопки рисует оконный менеджер), на Windows и macOS —
+> с накладкой в стиле Chrome.
 
 ## Возможности
 
@@ -98,11 +118,14 @@ Electron реализует не все API Chrome. Что работает: к�
 ```bash
 npm install
 npm start                 # запуск в dev-режиме
-npm run dist              # установщик в dist/
+npm run dist              # установщик для Windows в dist/
+npm run dist:linux        # AppImage и deb (нужен Linux)
 npm run icon              # перегенерировать build/icon.ico из build/icon.svg
 ```
 
-Нужен Node 20+ и Windows. Electron и NSIS скачиваются при первой сборке.
+Нужен Node 20+. Electron и NSIS скачиваются при первой сборке. Кросс-сборка под Linux
+с Windows не работает — используйте Linux или GitHub Actions (`.github/workflows/build.yml`
+собирает пакеты на каждый тег `v*`).
 
 ## Структура
 

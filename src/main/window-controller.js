@@ -368,6 +368,10 @@ class WindowController {
     const width = Math.min(1280, Math.max(900, area.width - 60))
     const height = Math.min(840, Math.max(560, area.height - 60))
 
+    // На Linux накладка с кнопками окна ведёт себя по-разному в зависимости от DE,
+    // поэтому там честная системная рамка — иначе окно не закрыть и не перетащить.
+    const useOverlay = process.platform !== 'linux'
+
     this.win = new BrowserWindow({
       width,
       height,
@@ -375,8 +379,10 @@ class WindowController {
       minHeight: 460,
       show: false,
       backgroundColor: colors.bg,
-      titleBarStyle: 'hidden',
-      titleBarOverlay: { color: colors.bg, symbolColor: colors.fg, height: TABBAR_HEIGHT },
+      titleBarStyle: useOverlay ? 'hidden' : 'default',
+      ...(useOverlay
+        ? { titleBarOverlay: { color: colors.bg, symbolColor: colors.fg, height: TABBAR_HEIGHT } }
+        : {}),
       autoHideMenuBar: true,
       webPreferences: {
         preload: PRELOAD_CHROME,
@@ -600,7 +606,13 @@ class WindowController {
     nativeTheme.themeSource = theme === 'light' ? 'light' : 'dark'
     try {
       this.win.setBackgroundColor(colors.bg)
-      this.win.setTitleBarOverlay({ color: colors.bg, symbolColor: colors.fg, height: TABBAR_HEIGHT })
+      if (process.platform !== 'linux') {
+        this.win.setTitleBarOverlay({
+          color: colors.bg,
+          symbolColor: colors.fg,
+          height: TABBAR_HEIGHT
+        })
+      }
     } catch {}
     this.send('theme', theme)
   }
