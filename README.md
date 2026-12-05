@@ -9,7 +9,7 @@
 
 **Windows**
 
-1. Скачать `CrunchyBrowser-Setup-1.2.1.exe` со страницы [Releases](../../releases).
+1. Скачать `CrunchyBrowser-Setup-1.2.2.exe` со страницы [Releases](../../releases).
 2. Запустить. Права администратора не нужны — ставится в профиль пользователя.
 3. Ярлык появится на рабочем столе и в меню «Пуск».
 
@@ -22,16 +22,16 @@
 
 **Linux**
 
-В релизах лежат `CrunchyBrowser-1.2.1-x86_64.AppImage` и `CrunchyBrowser-1.2.1-amd64.deb`
+В релизах лежат `CrunchyBrowser-1.2.2-x86_64.AppImage` и `CrunchyBrowser-1.2.2-amd64.deb`
 (собираются на ubuntu-latest):
 
 ```bash
 # AppImage — ничего ставить не надо
-chmod +x CrunchyBrowser-1.2.1-x86_64.AppImage
-./CrunchyBrowser-1.2.1-x86_64.AppImage
+chmod +x CrunchyBrowser-1.2.2-x86_64.AppImage
+./CrunchyBrowser-1.2.2-x86_64.AppImage
 
 # или deb
-sudo dpkg -i CrunchyBrowser-1.2.1-amd64.deb
+sudo dpkg -i CrunchyBrowser-1.2.2-amd64.deb
 ```
 
 > Linux-сборка сделана на CI и вживую мной не запускалась — Linux под рукой не было.

@@ -12,3 +12,4 @@ crop*.png
 .DS_Store
 Thumbs.db
 desktop.ini
+dist-build/

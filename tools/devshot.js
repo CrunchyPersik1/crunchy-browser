@@ -57,6 +57,63 @@ module.exports = function devshot(_app, crunchy, delay = 3500) {
         console.log('DEV_FULL fullscreen:', c.win.isFullScreen())
       }
 
+      if (flags.includes('--dev-signin') && c) {
+        c.navigate('https://accounts.google.com/signin')
+        await new Promise((r) => setTimeout(r, 6000))
+        const before = await c.activeTab.wc
+          .executeJavaScript(
+            "JSON.stringify({ ua: navigator.userAgent, chromeKeys: window.chrome ? Object.keys(window.chrome) : null, url: location.href })"
+          )
+          .catch((e) => 'ERR ' + e.message)
+        console.log('SIGNIN before:', before)
+        const focused = await c.activeTab.wc
+          .executeJavaScript(
+            "(() => { const i = document.querySelector('input[type=\"email\"], #identifierId'); if (!i) return 'нет поля'; i.focus(); return 'ok' })()"
+          )
+          .catch((e) => 'ERR ' + e.message)
+        console.log('SIGNIN field:', focused)
+        const wcTab = c.activeTab.wc
+        for (const ch of 'test.testovich.98765') {
+          wcTab.sendInputEvent({ type: 'char', keyCode: ch })
+          await new Promise((r) => setTimeout(r, 25))
+        }
+        await new Promise((r) => setTimeout(r, 400))
+        wcTab.sendInputEvent({ type: 'keyDown', keyCode: 'Return' })
+        wcTab.sendInputEvent({ type: 'keyUp', keyCode: 'Return' })
+        console.log('SIGNIN ввёл адрес и нажал Enter')
+        await new Promise((r) => setTimeout(r, 9000))
+        const after = await c.activeTab.wc
+          .executeJavaScript('location.href')
+          .catch((e) => 'ERR ' + e.message)
+        console.log('SIGNIN after:', after)
+      }
+
+      if (flags.includes('--dev-fp') && c) {
+        c.navigate('https://accounts.google.com/signin')
+        await new Promise((r) => setTimeout(r, 6000))
+        const fp = await c.activeTab.wc
+          .executeJavaScript(
+            `JSON.stringify({
+              ua: navigator.userAgent,
+              vendor: navigator.vendor,
+              plugins: navigator.plugins.length,
+              mimes: navigator.mimeTypes.length,
+              hasChrome: typeof window.chrome,
+              chromeKeys: window.chrome ? Object.keys(window.chrome) : [],
+              hasRuntime: !!(window.chrome && window.chrome.runtime),
+              langs: navigator.languages,
+              cores: navigator.hardwareConcurrency,
+              mem: navigator.deviceMemory,
+              webdriver: navigator.webdriver,
+              brands: navigator.userAgentData && navigator.userAgentData.brands,
+              hasUAData: !!navigator.userAgentData,
+              platform: navigator.platform
+            })`
+          )
+          .catch((e) => 'ERR ' + e.message)
+        console.log('FP', fp)
+      }
+
       if (flags.includes('--dev-google') && c) {
         c.navigate('https://accounts.google.com/signin')
         await new Promise((r) => setTimeout(r, 7000))
@@ -309,6 +366,63 @@ module.exports = function devshot(_app, crunchy, delay = 3500) {
         c.navigate('crunchy://downloads')
         await new Promise((r) => setTimeout(r, 800))
         console.log('DEV_DL', JSON.stringify(crunchy.downloads.list().map((d) => ({ n: d.filename, s: d.state, p: d.path }))))
+      }
+
+      if (flags.includes('--dev-signin') && c) {
+        c.navigate('https://accounts.google.com/signin')
+        await new Promise((r) => setTimeout(r, 6000))
+        const before = await c.activeTab.wc
+          .executeJavaScript(
+            "JSON.stringify({ ua: navigator.userAgent, chromeKeys: window.chrome ? Object.keys(window.chrome) : null, url: location.href })"
+          )
+          .catch((e) => 'ERR ' + e.message)
+        console.log('SIGNIN before:', before)
+        const focused = await c.activeTab.wc
+          .executeJavaScript(
+            "(() => { const i = document.querySelector('input[type=\"email\"], #identifierId'); if (!i) return 'нет поля'; i.focus(); return 'ok' })()"
+          )
+          .catch((e) => 'ERR ' + e.message)
+        console.log('SIGNIN field:', focused)
+        const wcTab = c.activeTab.wc
+        for (const ch of 'test.testovich.98765') {
+          wcTab.sendInputEvent({ type: 'char', keyCode: ch })
+          await new Promise((r) => setTimeout(r, 25))
+        }
+        await new Promise((r) => setTimeout(r, 400))
+        wcTab.sendInputEvent({ type: 'keyDown', keyCode: 'Return' })
+        wcTab.sendInputEvent({ type: 'keyUp', keyCode: 'Return' })
+        console.log('SIGNIN ввёл адрес и нажал Enter')
+        await new Promise((r) => setTimeout(r, 9000))
+        const after = await c.activeTab.wc
+          .executeJavaScript('location.href')
+          .catch((e) => 'ERR ' + e.message)
+        console.log('SIGNIN after:', after)
+      }
+
+      if (flags.includes('--dev-fp') && c) {
+        c.navigate('https://accounts.google.com/signin')
+        await new Promise((r) => setTimeout(r, 6000))
+        const fp = await c.activeTab.wc
+          .executeJavaScript(
+            `JSON.stringify({
+              ua: navigator.userAgent,
+              vendor: navigator.vendor,
+              plugins: navigator.plugins.length,
+              mimes: navigator.mimeTypes.length,
+              hasChrome: typeof window.chrome,
+              chromeKeys: window.chrome ? Object.keys(window.chrome) : [],
+              hasRuntime: !!(window.chrome && window.chrome.runtime),
+              langs: navigator.languages,
+              cores: navigator.hardwareConcurrency,
+              mem: navigator.deviceMemory,
+              webdriver: navigator.webdriver,
+              brands: navigator.userAgentData && navigator.userAgentData.brands,
+              hasUAData: !!navigator.userAgentData,
+              platform: navigator.platform
+            })`
+          )
+          .catch((e) => 'ERR ' + e.message)
+        console.log('FP', fp)
       }
 
       if (flags.includes('--dev-google') && c) {

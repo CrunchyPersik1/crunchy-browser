@@ -103,6 +103,12 @@ class App {
       .getUserAgent()
       .replace(/\sElectron\/[\d.]+/i, '')
       .replace(/\sCrunchyBrowser\/[\d.]+/i, '')
+      // настоящий Chrome с версии 110 пишет в UA только мажорную версию
+      // (Chrome/156.0.0.0), полная версия выдаёт подделку
+      .replace(/Chrome\/[\d.]+/i, (m) => {
+        const major = String(process.versions.chrome || '120').split('.')[0]
+        return `Chrome/${major}.0.0.0`
+      })
     this.ses.setUserAgent(this.userAgent)
 
     this.configureSession()

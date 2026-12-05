@@ -93,6 +93,52 @@ function patchScript(chromeVersion, platform) {
         }
       }
     } catch (e) {}
+    // У Electron window.chrome — пустой объект, у настоящего Chrome в нём
+    // есть app/csi/loadTimes/runtime. Это тоже заметный признак.
+    try {
+      const chromeObj = window.chrome || {}
+      if (!chromeObj.app) {
+        chromeObj.app = {
+          isInstalled: false,
+          InstallState: { DISABLED: 'disabled', INSTALLED: 'installed', NOT_INSTALLED: 'not_installed' },
+          RunningState: { CANNOT_RUN: 'cannot_run', READY_TO_RUN: 'ready_to_run', RUNNING: 'running' },
+          getDetails: () => null,
+          getIsInstalled: () => false
+        }
+      }
+      if (!chromeObj.csi) {
+        chromeObj.csi = () => ({
+          startE: Date.now(),
+          onloadT: Date.now(),
+          pageT: 120,
+          tran: 15
+        })
+      }
+      if (!chromeObj.loadTimes) {
+        chromeObj.loadTimes = () => {
+          const now = Date.now() / 1000
+          return {
+            requestTime: now,
+            startLoadTime: now,
+            commitLoadTime: now,
+            finishDocumentLoadTime: now,
+            finishLoadTime: now,
+            firstPaintTime: now,
+            firstPaintAfterLoadTime: 0,
+            navigationType: 'Other',
+            wasFetchedViaSpdy: true,
+            wasNpnNegotiated: true,
+            npnNegotiatedProtocol: 'h2',
+            wasAlternateProtocolAvailable: false,
+            connectionInfo: 'h2'
+          }
+        }
+      }
+      if (!chromeObj.runtime) {
+        chromeObj.runtime = { id: undefined, connect: () => null, sendMessage: () => null }
+      }
+      if (!window.chrome) window.chrome = chromeObj
+    } catch (e) {}
   } catch (e) {}
 })()`
 }
