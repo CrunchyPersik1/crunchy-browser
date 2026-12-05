@@ -40,6 +40,32 @@ class History {
     return entry
   }
 
+  /** Массовый импорт (из другого браузера): сохраняем исходные даты. */
+  importEntries(items) {
+    if (!Array.isArray(items) || !items.length) return 0
+    const seen = new Set(this.entries.map((e) => e.url))
+    let added = 0
+    for (const item of items) {
+      const url = String(item.url || '')
+      if (!url || url.startsWith('crunchy://') || seen.has(url)) continue
+      seen.add(url)
+      this.entries.push({
+        id: uid(),
+        url,
+        title: item.title || url,
+        ts: item.ts || Date.now(),
+        visits: item.visits || 1
+      })
+      added++
+    }
+    if (added) {
+      this.entries.sort((a, b) => b.ts - a.ts)
+      if (this.entries.length > MAX_ENTRIES) this.entries.length = MAX_ENTRIES
+      this.store.schedule()
+    }
+    return added
+  }
+
   updateTitle(url, title) {
     if (!url || !title) return
     const entry = this.entries.find((e) => e.url === url)

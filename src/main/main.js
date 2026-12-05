@@ -155,6 +155,27 @@ class App {
       ses.setSpellCheckerLanguages(['ru', 'en-US'])
     } catch {}
 
+    // Google отказывает во входе, если в client hints нет бренда «Google Chrome»
+    // (Electron отдаёт только Chromium). Добавляем бренд в заголовки.
+    const chromeVersion = process.versions.chrome || ''
+    const chromeMajor = chromeVersion.split('.')[0] || '120'
+    const brands = `"Chromium";v="${chromeMajor}", "Google Chrome";v="${chromeMajor}", "Not?A_Brand";v="99"`
+    const brandsFull =
+      `"Chromium";v="${chromeVersion}", "Google Chrome";v="${chromeVersion}", ` +
+      `"Not?A_Brand";v="99.0.0.0"`
+    ses.webRequest.onBeforeSendHeaders((details, callback) => {
+      const h = details.requestHeaders
+      if (h['sec-ch-ua'] || h['Sec-Ch-Ua']) {
+        h['sec-ch-ua'] = brands
+        h['sec-ch-ua-full-version'] = `"${chromeVersion}"`
+        h['sec-ch-ua-full-version-list'] = brandsFull
+        delete h['Sec-Ch-Ua']
+        delete h['Sec-Ch-Ua-Full-Version']
+        delete h['Sec-Ch-Ua-Full-Version-List']
+      }
+      callback({ requestHeaders: h })
+    })
+
     const autoAllow = new Set([
       'fullscreen',
       'clipboard-sanitized-write',
@@ -276,8 +297,11 @@ class App {
     }
   }
 
-  createWindow() {
-    const controller = new WindowController(this, { restore: this.windows.size === 0 })
+  createWindow(options = {}) {
+    const controller = new WindowController(this, {
+      restore: this.windows.size === 0,
+      ...options
+    })
     this.windows.add(controller)
     this.focused = controller
     return controller
@@ -496,6 +520,18 @@ class App {
     this.bookmarks.flush()
     this.passwords.flush()
     this.downloads.flush()
+  }
+}
+
+// Отдельный профиль для тестов и отладки: --user-data-dir=путь
+// (нужно, чтобы проверки не мешали рабочему профилю пользователя).
+// Обязательно до создания App: хранилища берут путь при конструировании.
+const userDataArg = process.argv.find((a) => a.startsWith('--user-data-dir='))
+if (userDataArg) {
+  try {
+    app.setPath('userData', userDataArg.slice('--user-data-dir='.length))
+  } catch (err) {
+    console.error('user-data-dir:', err.message)
   }
 }
 

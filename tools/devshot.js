@@ -51,6 +51,81 @@ module.exports = function devshot(_app, crunchy, delay = 3500) {
         await new Promise((r) => setTimeout(r, 1500))
       }
 
+      if (flags.includes('--dev-full') && c) {
+        c.win.setFullScreen(true)
+        await new Promise((r) => setTimeout(r, 900))
+        console.log('DEV_FULL fullscreen:', c.win.isFullScreen())
+      }
+
+      if (flags.includes('--dev-crash') && c) {
+        const tab = c.activeTab
+        let loads = 0
+        tab.wc.on('did-start-loading', () => {
+          loads++
+          console.log('CRASH_LOAD', loads, tab.url)
+        })
+        tab.wc.on('render-process-gone', (_e, d) => console.log('CRASH_GONE', JSON.stringify(d)))
+        await new Promise((r) => setTimeout(r, 600))
+        tab.wc.forcefullyCrashRenderer()
+        await new Promise((r) => setTimeout(r, 4000))
+        console.log('DEV_CRASH перезагрузок после падения:', loads)
+      }
+
+      if (flags.includes('--dev-why') && c) {
+        for (const tab of c.tabs.values()) {
+          tab.wc.on('render-process-gone', (_e, details) => {
+            console.log('GONE', tab.id, JSON.stringify(details))
+          })
+        }
+        await new Promise((r) => setTimeout(r, 4000))
+        console.log('DEV_WHY done')
+      }
+
+      if (flags.includes('--dev-watch') && c) {
+        const counts = new Map()
+        const hook = (win) => {
+          for (const tab of win.tabs.values()) {
+            if (counts.has(tab.id)) continue
+            counts.set(tab.id, 0)
+            tab.wc.on('did-start-loading', () => {
+              counts.set(tab.id, counts.get(tab.id) + 1)
+              console.log('LOAD_START', tab.id, tab.url)
+            })
+          }
+        }
+        hook(c)
+        c.createTab('https://example.com')
+        await new Promise((r) => setTimeout(r, 5000))
+        for (const win of crunchy.windows) hook(win)
+        await new Promise((r) => setTimeout(r, 3000))
+        console.log('DEV_WATCH', JSON.stringify([...counts.entries()]))
+      }
+
+      if (flags.includes('--dev-tear') && c) {
+        const dump = (label) => {
+          for (const win of crunchy.windows) {
+            const info = win.order.map((tabId) => {
+              const t = win.tabs.get(tabId)
+              return t ? `${tabId}=${t.url}` : `${tabId}=НЕТ`
+            })
+            console.log(`DEV_${label}`, `active=${win.activeId}`, `[${info.join(', ')}]`)
+          }
+        }
+        dump('BEFORE')
+        const before = c.order.length
+        const id = c.order[c.order.length - 1]
+        const ok = c.tearOff(id, 900, 400)
+        await new Promise((r) => setTimeout(r, 1500))
+        console.log('DEV_TEAR ok:', ok, '| было:', before, '| стало:', c.order.length, '| окон:', crunchy.windows.size)
+        dump('AFTER')
+      }
+
+      if (flags.includes('--dev-import')) {
+        const { importYandex } = require('../src/main/import')
+        const res = await importYandex(crunchy)
+        console.log('DEV_IMPORT', JSON.stringify(res))
+      }
+
       if (flags.includes('--dev-yt') && c) {
         const proxyDecision = await crunchy.ses.resolveProxy('https://www.youtube.com')
         console.log('DEV_YT proxy:', proxyDecision)
@@ -84,6 +159,27 @@ module.exports = function devshot(_app, crunchy, delay = 3500) {
       if (flags.includes('--dev-proxy')) {
         const result = await crunchy.proxy.test()
         console.log('DEV_PROXY', JSON.stringify(result), '| mode:', crunchy.proxy.describe())
+      }
+
+      if (flags.includes('--dev-check') && c) {
+        const res = await c.activeTab.wc
+          .executeJavaScript(
+            `JSON.stringify({
+              importSection: !!document.querySelector('#importYandex'),
+              passBtn: !!document.querySelector('#importPass'),
+              hasApi: !!(window.crunchy && window.crunchy.importData),
+              sections: [...document.querySelectorAll('h2')].map(h => h.textContent)
+            })`
+          )
+          .catch((e) => 'ошибка: ' + e.message)
+        console.log('DEV_CHECK', res)
+      }
+
+      if (flags.includes('--dev-scroll') && c) {
+        await c.activeTab.wc
+          .executeJavaScript('window.scrollTo(0, document.body.scrollHeight)')
+          .catch(() => {})
+        await new Promise((r) => setTimeout(r, 500))
       }
 
       if (flags.includes('--dev-top') && c) {

@@ -53,6 +53,7 @@ class Tab {
     this.failed = null
     this.audible = false
     this.zoomLevel = this.app.settings.get('zoomLevel') || 0
+    this.crashes = 0
 
     this.view = new WebContentsView({
       webPreferences: {
@@ -81,7 +82,18 @@ class Tab {
 
   _wire() {
     const wc = this.wc
-    const c = this.controller
+    // Прокси, а не прямая ссылка: вкладку можно перетащить в другое окно,
+    // и все обработчики должны идти уже в новый контроллер.
+    const c = new Proxy(
+      {},
+      {
+        get: (_target, prop) => {
+          const controller = this.controller
+          const value = controller[prop]
+          return typeof value === 'function' ? value.bind(controller) : value
+        }
+      }
+    )
 
     wc.on('page-title-updated', (_e, title) => {
       this.title = title
@@ -101,6 +113,8 @@ class Tab {
 
     wc.on('did-stop-loading', () => {
       this.loading = false
+      // страница реально открылась — счётчик падений больше не актуален
+      if (!String(this.url).startsWith('crunchy://error')) this.crashes = 0
       this._syncFromWc()
       c.scheduleState()
     })
@@ -112,6 +126,8 @@ class Tab {
 
     wc.on('did-fail-load', (_e, code, desc, url, isMainFrame) => {
       if (!isMainFrame || code === -3) return // -3 = ERR_ABORTED, это норма
+      // сама страница ошибки не должна перезагружать сама себя
+      if (String(url || '').startsWith('crunchy://error')) return
       this.loading = false
       this.failed = { url: url || this.url, code, desc: desc || 'Ошибка загрузки' }
       // адресная строка должна показать тот адрес, который не открылся
@@ -127,9 +143,19 @@ class Tab {
     })
 
     wc.on('render-process-gone', (_e, details) => {
+      this.crashes = (this.crashes || 0) + 1
+      this.loading = false
       this.failed = { url: this.url, code: 0, desc: `Страница упала (${details.reason})` }
-      const q = new URLSearchParams({ url: this.url, code: '0', desc: this.failed.desc })
-      this.wc.loadURL(`crunchy://error?${q.toString()}`).catch(() => {})
+      // Страница ошибки живёт в том же самом рендерере. Если он падает снова,
+      // повторная загрузка даёт бесконечное мерцание — показываем один раз и останавливаемся.
+      if (this.crashes <= 1) {
+        const q = new URLSearchParams({
+          url: this.failed.url,
+          code: '0',
+          desc: this.failed.desc
+        })
+        this.wc.loadURL(`crunchy://error?${q.toString()}`).catch(() => {})
+      }
       this.controller.scheduleState()
     })
 
@@ -347,7 +373,7 @@ class Tab {
 }
 
 class WindowController {
-  constructor(app, { restore = true } = {}) {
+  constructor(app, { restore = true, position = null, bare = false } = {}) {
     this.app = app
     this.tabs = new Map()
     this.order = []
@@ -375,6 +401,7 @@ class WindowController {
     this.win = new BrowserWindow({
       width,
       height,
+      ...(position ? { x: Math.round(position.x), y: Math.round(position.y) } : {}),
       minWidth: 640,
       minHeight: 460,
       show: false,
@@ -406,8 +433,14 @@ class WindowController {
     this.win.on('resize', () => this._scheduleLayout())
     this.win.on('maximize', () => this._scheduleLayout())
     this.win.on('unmaximize', () => this._scheduleLayout())
-    this.win.on('enter-full-screen', () => this._scheduleLayout())
-    this.win.on('leave-full-screen', () => this._scheduleLayout())
+    this.win.on('enter-full-screen', () => {
+      this.send('fullscreen', true)
+      this._scheduleLayout()
+    })
+    this.win.on('leave-full-screen', () => {
+      this.send('fullscreen', false)
+      this._scheduleLayout()
+    })
 
     this.win.on('focus', () => {
       this.app.focused = this
@@ -428,7 +461,9 @@ class WindowController {
     this.win.webContents.on('before-input-event', (e, input) => this._onInput(e, input))
 
     // Первая вкладка
-    if (restore) {
+    if (bare) {
+      // окно под оторванную вкладку — её добавят снаружи через adoptTab
+    } else if (restore) {
       const saved = this.app.takeSavedSession()
       if (saved && saved.urls && saved.urls.length) {
         saved.urls.forEach((u, i) => this.createTab(u, { active: false, index: i, silent: true }))
@@ -439,6 +474,51 @@ class WindowController {
       }
     } else {
       this.createTab('crunchy://newtab')
+    }
+  }
+
+  /** Перетаскивание вкладки за пределы полосы — новое окно под курсором. */
+  tearOff(tabId, screenX, screenY) {
+    const tab = this.tabs.get(tabId)
+    if (!tab) return false
+    const target = this.app.createWindow({
+      restore: false,
+      bare: true,
+      position: { x: (screenX || 0) - 160, y: (screenY || 0) - 14 }
+    })
+    if (!target) return false
+    target.adoptTab(tab)
+    return true
+  }
+
+  /** Принять вкладку из другого окна, сохранив её историю и состояние страницы. */
+  adoptTab(tab) {
+    const from = tab.controller
+    if (from && from !== this) {
+      try {
+        from.win.contentView.removeChildView(tab.view)
+      } catch {}
+      from.tabs.delete(tab.id)
+      from.order = from.order.filter((id) => id !== tab.id)
+      if (from.activeId === tab.id) from.activeId = from.order[0] || null
+    }
+
+    tab.controller = this
+    this.win.contentView.addChildView(tab.view)
+    this.tabs.set(tab.id, tab)
+    this.order.push(tab.id)
+    this.activateTab(tab.id)
+    this._scheduleLayout()
+
+    if (from && from !== this) {
+      if (from.tabs.size === 0) {
+        from.close()
+      } else if (from.activeId) {
+        // пересчитать раскладку: оставшаяся вкладка должна снова стать видимой
+        from.activateTab(from.activeId)
+      } else {
+        from.scheduleState()
+      }
     }
   }
 
@@ -457,7 +537,9 @@ class WindowController {
   layout() {
     if (this.destroyed || this.win.isDestroyed()) return
     const [w, h] = this.win.getContentSize()
-    const top = CHROME_HEIGHT + (this.extraChrome || 0)
+    // в полноэкранном режиме панель браузера скрыта — страница занимает всё окно
+    const full = this.win.isFullScreen()
+    const top = full ? 0 : CHROME_HEIGHT + (this.extraChrome || 0)
     const height = Math.max(0, h - top)
     for (const tab of this.tabs.values()) {
       if (tab.isDestroyed) continue

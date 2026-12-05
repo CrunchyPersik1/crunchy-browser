@@ -15,6 +15,14 @@ body {
 
 /* ---------- полоса вкладок ---------- */
 
+/* Полноэкранный режим: панель полностью убирается, страница занимает всё окно.
+   Размер view пересчитывает главный процесс — здесь только видимость. */
+body.fullscreen .titlebar,
+body.fullscreen .toolbar,
+body.fullscreen .extra {
+  display: none;
+}
+
 .titlebar {
   height: 40px;
   display: flex;
@@ -54,8 +62,25 @@ body[data-platform='linux'] .titlebar {
   border-radius: 9px;
   color: var(--text-soft);
   cursor: default;
-  transition: background 0.12s ease, color 0.12s ease;
+  transition: background 0.12s ease, color 0.12s ease, opacity 0.16s ease,
+    transform 0.16s ease;
   overflow: hidden;
+}
+
+/* появление и исчезновение вкладок */
+.tab-enter {
+  opacity: 0;
+  transform: translateY(5px) scaleX(0.9);
+}
+
+.tab-leave {
+  opacity: 0;
+  transform: scaleX(0.85);
+  pointer-events: none;
+}
+
+.tab.torn {
+  opacity: 0.3;
 }
 
 .tab:hover {

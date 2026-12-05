@@ -46,6 +46,11 @@ if (isInternal) {
       state: () => invoke('proxy:state'),
       info: () => invoke('net:info')
     },
+
+    importData: {
+      yandex: () => invoke('import:yandex'),
+      passwordsCsv: () => invoke('import:passwords-csv')
+    },
     history: {
       list: (q) => invoke('history:list', q),
       remove: (id) => invoke('history:remove', id),

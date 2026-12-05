@@ -31,6 +31,7 @@ const api = {
     close: (id) => invoke('tabs:close', id),
     activate: (id) => invoke('tabs:activate', id),
     move: (id, index) => invoke('tabs:move', id, index),
+    tearOff: (id, x, y) => invoke('tabs:tear-off', id, x, y),
     menu: (id, point) => invoke('tabs:menu', id, point)
   },
 
@@ -79,6 +80,11 @@ const api = {
     test: () => invoke('proxy:test'),
     state: () => invoke('proxy:state'),
     info: () => invoke('net:info')
+  },
+
+  importData: {
+    yandex: () => invoke('import:yandex'),
+    passwordsCsv: () => invoke('import:passwords-csv')
   },
 
   history: {

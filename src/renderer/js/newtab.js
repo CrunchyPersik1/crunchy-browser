@@ -182,7 +182,13 @@ $('searchForm').addEventListener('submit', (e) => {
 
 document.addEventListener('keydown', (e) => {
   const input = $('q')
-  if (document.activeElement === input) return
+  const active = document.activeElement
+  // не перехватываем ввод, если фокус уже в поле (например, в окне «Новая плитка»)
+  if (active === input) return
+  if (active && (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA' || active.isContentEditable)) {
+    return
+  }
+  if (document.querySelector('.modal-backdrop')) return
   if (e.ctrlKey || e.metaKey || e.altKey) return
   if (e.key.length === 1 && !e.key.match(/[\u0000-\u001f]/)) {
     input.focus()

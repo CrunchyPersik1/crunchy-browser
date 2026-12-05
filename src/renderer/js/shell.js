@@ -6,6 +6,11 @@ const $ = (id) => document.getElementById(id)
 // платформа нужна CSS: на Linux нет накладки с кнопками окна
 document.body.dataset.platform = api.platform || ''
 
+// в полноэкранном режиме панель убираем целиком — иначе она висит поверх видео
+api.on('fullscreen', (on) => {
+  document.body.classList.toggle('fullscreen', !!on)
+})
+
 const el = {
   tabs: $('tabs'),
   newTab: $('newTab'),
@@ -145,6 +150,11 @@ function renderTabs() {
     let node = existing.get(tab.id)
     if (!node) {
       node = createTabNode(tab)
+      // появление: стартуем с нуля и на следующем кадре отпускаем в естественный вид
+      node.classList.add('tab-enter')
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => node.classList.remove('tab-enter'))
+      })
       existing.delete(tab.id)
     } else {
       existing.delete(tab.id)
@@ -152,7 +162,14 @@ function renderTabs() {
     updateTabNode(node, tab)
     el.tabs.appendChild(node)
   }
-  for (const node of existing.values()) node.remove()
+
+  // исчезновение: сначала анимация, потом убираем из DOM
+  for (const node of existing.values()) {
+    if (node.classList.contains('tab-leave')) continue
+    node.classList.add('tab-leave')
+    node.classList.remove('active')
+    setTimeout(() => node.remove(), 160)
+  }
 }
 
 /* перетаскивание вкладок */
@@ -160,11 +177,24 @@ let drag = null
 
 function startDrag(event, id) {
   if (event.button !== 0) return
-  drag = { id, startX: event.clientX, moved: false }
   const node = event.currentTarget
+  const strip = el.tabs.getBoundingClientRect()
+  drag = { id, startX: event.clientX, moved: false, torn: false }
+
   const onMove = (e) => {
-    if (!drag) return
+    if (!drag || drag.torn) return
     if (!drag.moved && Math.abs(e.clientX - drag.startX) > 6) drag.moved = true
+
+    // утащили вниз за пределы полосы — отрываем вкладку в новое окно
+    if (drag.moved && e.clientY > strip.bottom + 18) {
+      drag.torn = true
+      node.classList.add('torn')
+      api.tabs.tearOff(drag.id, e.screenX, e.screenY)
+      cleanup()
+      drag = null
+      return
+    }
+
     if (!drag.moved) return
     node.classList.add('dragging')
     const nodes = [...el.tabs.children]
@@ -184,16 +214,22 @@ function startDrag(event, id) {
       }
     }
   }
-  const onUp = () => {
+
+  const cleanup = () => {
     document.removeEventListener('mousemove', onMove)
     document.removeEventListener('mouseup', onUp)
     node.classList.remove('dragging')
-    if (drag && drag.moved) {
+  }
+
+  const onUp = () => {
+    cleanup()
+    if (drag && drag.moved && !drag.torn) {
       const index = [...el.tabs.children].indexOf(node)
       api.tabs.move(drag.id, index)
     }
     drag = null
   }
+
   document.addEventListener('mousemove', onMove)
   document.addEventListener('mouseup', onUp)
 }

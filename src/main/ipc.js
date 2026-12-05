@@ -1,7 +1,8 @@
 'use strict'
 
-const { ipcMain, BrowserWindow, Menu, shell, app, clipboard } = require('electron')
+const { ipcMain, BrowserWindow, Menu, shell, app, clipboard, dialog } = require('electron')
 const { encryptSecret } = require('./secret')
+const { importYandex, importPasswordsCsv } = require('./import')
 
 function registerIpc(A) {
   const controllerOf = (event) => {
@@ -88,6 +89,12 @@ function registerIpc(A) {
     const c = controllerOf(event)
     c?.moveTab(id, index)
     return true
+  })
+
+  h('tabs:tear-off', (event, id, x, y) => {
+    const c = controllerOf(event)
+    if (!c) return false
+    return c.tearOff(id, x, y)
   })
 
   h('tabs:menu', (event, id, point) => {
@@ -287,6 +294,19 @@ function registerIpc(A) {
 
   h('proxy:test', () => A.proxy.test())
   h('net:info', () => A.proxy.info())
+
+  // ---------- перенос данных ----------
+  h('import:yandex', () => importYandex(A))
+
+  h('import:passwords-csv', async () => {
+    const res = await dialog.showOpenDialog({
+      title: 'CSV-файл с паролями',
+      properties: ['openFile'],
+      filters: [{ name: 'CSV', extensions: ['csv'] }]
+    })
+    if (res.canceled || !res.filePaths[0]) return { ok: false, canceled: true }
+    return importPasswordsCsv(A, res.filePaths[0])
+  })
   h('proxy:state', () => ({
     describe: A.proxy.describe(),
     source: A.proxy.source,

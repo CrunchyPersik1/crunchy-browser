@@ -86,6 +86,37 @@ async function refreshNet() {
 
 $('netRefresh').addEventListener('click', refreshNet)
 
+// --- перенос данных ---
+$('importYandex').addEventListener('click', async () => {
+  const btn = $('importYandex')
+  const out = $('importYandexResult')
+  btn.disabled = true
+  out.textContent = 'Читаю профиль Яндекса…'
+  const res = await api.importData.yandex()
+  btn.disabled = false
+  if (!res || !res.ok) {
+    out.textContent = `Не вышло: ${(res && res.error) || 'неизвестная ошибка'}`
+    return
+  }
+  let text = `Закладок: ${res.bookmarks} · истории: ${res.history}`
+  if (res.errors && res.errors.length) text += ` · ${res.errors[0]}`
+  out.textContent = text
+})
+
+$('importPass').addEventListener('click', async () => {
+  const btn = $('importPass')
+  const out = $('importPassResult')
+  btn.disabled = true
+  const res = await api.importData.passwordsCsv()
+  btn.disabled = false
+  if (!res || res.canceled) return
+  if (!res.ok) {
+    out.textContent = `Не вышло: ${res.error || 'ошибка'}`
+    return
+  }
+  out.textContent = `Добавлено паролей: ${res.added}, пропущено: ${res.skipped}`
+})
+
 $('proxyTest').addEventListener('click', async () => {
   const btn = $('proxyTest')
   const out = $('proxyTestResult')
