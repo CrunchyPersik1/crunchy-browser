@@ -51,6 +51,11 @@ if (isInternal) {
       yandex: () => invoke('import:yandex'),
       passwordsCsv: () => invoke('import:passwords-csv')
     },
+
+    defaultBrowser: {
+      status: () => invoke('default:status'),
+      make: () => invoke('default:make')
+    },
     history: {
       list: (q) => invoke('history:list', q),
       remove: (id) => invoke('history:remove', id),

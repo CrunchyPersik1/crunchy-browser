@@ -57,6 +57,15 @@ module.exports = function devshot(_app, crunchy, delay = 3500) {
         console.log('DEV_FULL fullscreen:', c.win.isFullScreen())
       }
 
+      if (flags.includes('--dev-default')) {
+        const db = require('../src/main/default-browser')
+        console.log('DEV_DEF before:', await db.isDefault())
+        const registered = await db.register()
+        console.log('DEV_DEF registered:', registered)
+        console.log('DEV_DEF after:', await db.isDefault())
+        console.log('DEV_DEF argv url:', db.urlFromArgv(['x', '--foo', 'https://habr.com/ru/']))
+      }
+
       if (flags.includes('--dev-crash') && c) {
         const tab = c.activeTab
         let loads = 0

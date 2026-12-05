@@ -26,6 +26,7 @@ const { attachAdblock } = require('./adblock')
 const { Omnibox } = require('./omnibox')
 const { ProxyManager } = require('./proxy')
 const { decryptSecret } = require('./secret')
+const defaultBrowser = require('./default-browser')
 const { PARTITION, PAGES_DIR, RENDERER_DIR, PAGES, PRELOAD_DIR } = require('./config')
 
 app.setName('CrunchyBrowser')
@@ -80,6 +81,8 @@ class App {
     this.tabsByWc = new Map()
     this.focused = null
     this.closedTabs = []
+    // ссылка, с которой нас запустили (клик по ссылке в другом приложении)
+    this.launchUrl = defaultBrowser.urlFromArgv(process.argv)
     this.pendingPasswords = new Map()
     this.extensions = null
     this.omnibox = new Omnibox(this)
@@ -131,6 +134,29 @@ class App {
     this.applyTheme(this.settings.get('theme'))
 
     this.createWindow()
+
+    // ссылка из командной строки (клик по ссылке в другом приложении)
+    if (this.launchUrl) {
+      const c = this.focused
+      const url = this.launchUrl
+      this.launchUrl = null
+      if (c) c.navigate(url)
+    }
+
+    // регистрируемся в системе, чтобы браузер был виден в списке приложений
+    defaultBrowser.register().catch(() => {})
+  }
+
+  /** Открыть внешнюю ссылку в текущем окне (или новом, если окон нет). */
+  openExternalUrl(url) {
+    if (!url) return
+    let c = this.focused || [...this.windows][0]
+    if (!c) {
+      c = this.createWindow({ restore: false })
+    }
+    if (c.win.isMinimized()) c.win.restore()
+    c.win.focus()
+    c.createTab(url, { active: true })
   }
 
   /** preload с недостающими chrome.* API (chrome.proxy) для расширений */
@@ -552,7 +578,13 @@ const gotLock = app.requestSingleInstanceLock()
 if (!gotLock) {
   app.quit()
 } else {
-  app.on('second-instance', () => {
+  app.on('second-instance', (_event, argv) => {
+    // второй экземпляр запустили из-за клика по ссылке — открываем её вкладкой
+    const url = defaultBrowser.urlFromArgv(argv)
+    if (url) {
+      crunchy.openExternalUrl(url)
+      return
+    }
     const c = crunchy.focused || [...crunchy.windows][0]
     if (c && !c.win.isDestroyed()) {
       if (c.win.isMinimized()) c.win.restore()

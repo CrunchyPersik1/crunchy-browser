@@ -1,7 +1,7 @@
 {
   "name": "crunchy-browser",
   "productName": "CrunchyBrowser",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "CrunchyBrowser — быстрый браузер на Chromium",
   "main": "src/main/main.js",
   "author": "CrunchyPersik1",
@@ -67,7 +67,8 @@
       "deleteAppDataOnUninstall": false,
       "installerIcon": "build/icon.ico",
       "uninstallerIcon": "build/icon.ico",
-      "installerHeaderIcon": "build/icon.ico"
+      "installerHeaderIcon": "build/icon.ico",
+      "include": "build/installer.nsh"
     },
     "linux": {
       "target": [
@@ -83,7 +84,8 @@
         "entry": {
           "Name": "CrunchyBrowser",
           "Comment": "Браузер на Chromium",
-          "Categories": "Network;WebBrowser;"
+          "Categories": "Network;WebBrowser;",
+          "MimeType": "x-scheme-handler/http;x-scheme-handler/https;text/html;"
         }
       },
       "artifactName": "CrunchyBrowser-${version}-${arch}.${ext}"

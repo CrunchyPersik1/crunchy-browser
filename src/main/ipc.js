@@ -3,6 +3,7 @@
 const { ipcMain, BrowserWindow, Menu, shell, app, clipboard, dialog } = require('electron')
 const { encryptSecret } = require('./secret')
 const { importYandex, importPasswordsCsv } = require('./import')
+const defaultBrowser = require('./default-browser')
 
 function registerIpc(A) {
   const controllerOf = (event) => {
@@ -294,6 +295,18 @@ function registerIpc(A) {
 
   h('proxy:test', () => A.proxy.test())
   h('net:info', () => A.proxy.info())
+
+  // ---------- браузер по умолчанию ----------
+  h('default:status', async () => ({
+    isDefault: await defaultBrowser.isDefault(),
+    platform: process.platform
+  }))
+
+  h('default:make', async () => {
+    const res = await defaultBrowser.makeDefault()
+    const isDefault = await defaultBrowser.isDefault()
+    return { ...res, isDefault }
+  })
 
   // ---------- перенос данных ----------
   h('import:yandex', () => importYandex(A))

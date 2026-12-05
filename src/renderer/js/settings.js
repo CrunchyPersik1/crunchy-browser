@@ -86,6 +86,54 @@ async function refreshNet() {
 
 $('netRefresh').addEventListener('click', refreshNet)
 
+// --- браузер по умолчанию ---
+let defaultPlatform = ''
+
+async function refreshDefault() {
+  const state = $('defaultState')
+  const hint = $('defaultHint')
+  const btn = $('makeDefault')
+  if (!state) return
+  const res = await api.defaultBrowser.status()
+  defaultPlatform = (res && res.platform) || ''
+  if (res && res.isDefault) {
+    state.textContent = 'CrunchyBrowser — основной браузер'
+    hint.textContent = 'Ссылки из других программ открываются здесь'
+    btn.style.display = 'none'
+  } else {
+    state.textContent = 'Основной браузер — другой'
+    hint.textContent =
+      defaultPlatform === 'win32'
+        ? 'Windows не даёт назначить молча: открою настройки, выбери CrunchyBrowser в списке'
+        : 'Нажми кнопку — назначу автоматически'
+    btn.style.display = ''
+  }
+}
+
+$('makeDefault').addEventListener('click', async () => {
+  const state = $('defaultState')
+  const hint = $('defaultHint')
+  state.textContent = 'Настраиваю…'
+  const res = await api.defaultBrowser.make()
+  if (!res || !res.ok) {
+    state.textContent = 'Не получилось'
+    hint.textContent = (res && res.error) || 'Попробуй ещё раз'
+    return
+  }
+  if (res.needsConfirm) {
+    state.textContent = 'Открыл настройки Windows'
+    hint.textContent = 'Найди CrunchyBrowser в списке и выбери его. Потом вернись сюда — статус обновится сам'
+  } else if (res.isDefault) {
+    state.textContent = 'CrunchyBrowser — основной браузер'
+    hint.textContent = 'Готово, ссылки теперь открываются здесь'
+  }
+})
+
+// вернулся из настроек Windows — перепроверяем статус
+window.addEventListener('focus', () => {
+  if (document.visibilityState === 'visible') refreshDefault()
+})
+
 // --- перенос данных ---
 $('importYandex').addEventListener('click', async () => {
   const btn = $('importYandex')
@@ -182,6 +230,7 @@ async function boot() {
   settings = await api.settings.all()
   paint()
   refreshNet()
+  refreshDefault()
 
   const available = await api.passwords.available()
   if (!available) {
