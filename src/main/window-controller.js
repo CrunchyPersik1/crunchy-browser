@@ -11,6 +11,7 @@ const {
   ENGINES
 } = require('./config')
 const { uid } = require('./history')
+const { isGoogleUrl, patchScript } = require('./google-hints')
 
 const PRELOAD_BRIDGE = path.join(PRELOAD_DIR, 'bridge.js')
 const PRELOAD_CHROME = path.join(PRELOAD_DIR, 'chrome.js')
@@ -110,6 +111,25 @@ class Tab {
       this.loading = true
       c.scheduleState()
     })
+
+    // на страницах Google подменяем userAgentData: иначе Google считает
+    // браузер небезопасным и не даёт войти в аккаунт
+    const applyGoogleHints = () => {
+      const script = patchScript(process.versions.chrome, process.platform)
+      const frames = []
+      try {
+        frames.push(wc.mainFrame)
+        for (const frame of wc.mainFrame.framesInSubtree) frames.push(frame)
+      } catch {}
+      for (const frame of frames) {
+        try {
+          if (!frame || !frame.url || !isGoogleUrl(frame.url)) continue
+          frame.executeJavaScript(script).catch(() => {})
+        } catch {}
+      }
+    }
+    wc.on('dom-ready', applyGoogleHints)
+    wc.on('did-finish-load', applyGoogleHints)
 
     wc.on('did-stop-loading', () => {
       this.loading = false

@@ -108,7 +108,21 @@ class App {
     this.configureSession()
     this.registerProtocol()
     this.downloads.attach(this.ses)
-    attachAdblock(this.ses, this.settings, this.adblockStats)
+    attachAdblock(this.ses, this.settings, this.adblockStats, (headers) => {
+      const hints = this.clientHints
+      if (!hints) return
+      for (const key of Object.keys(headers)) {
+        if (key !== key.toLowerCase()) {
+          headers[key.toLowerCase()] = headers[key]
+          delete headers[key]
+        }
+      }
+      headers['sec-ch-ua'] = hints.brands
+      headers['sec-ch-ua-mobile'] = '?0'
+      headers['sec-ch-ua-platform'] = `"${hints.platformName}"`
+      headers['sec-ch-ua-full-version'] = `"${hints.chromeVersion}"`
+      headers['sec-ch-ua-full-version-list'] = hints.brandsFull
+    })
     this.proxy = new ProxyManager(this.ses, (state) => {
       if (process.env.CRUNCHY_DEBUG) console.log('[proxy] применено:', this.proxy.describe())
       this.broadcast('proxy:changed', { mode: state.value && state.value.mode })
@@ -181,26 +195,20 @@ class App {
       ses.setSpellCheckerLanguages(['ru', 'en-US'])
     } catch {}
 
-    // Google отказывает во входе, если в client hints нет бренда «Google Chrome»
-    // (Electron отдаёт только Chromium). Добавляем бренд в заголовки.
+    // Google отказывает во входе, если в client hints нет бренда «Google Chrome».
+    // Electron эти заголовки вообще не отправляет, поэтому добавляем их сами:
+    // UA у нас выглядит как Chrome, и без client hints это выглядит как подделка.
     const chromeVersion = process.versions.chrome || ''
     const chromeMajor = chromeVersion.split('.')[0] || '120'
+    const platformName =
+      process.platform === 'win32' ? 'Windows' : process.platform === 'darwin' ? 'macOS' : 'Linux'
     const brands = `"Chromium";v="${chromeMajor}", "Google Chrome";v="${chromeMajor}", "Not?A_Brand";v="99"`
     const brandsFull =
       `"Chromium";v="${chromeVersion}", "Google Chrome";v="${chromeVersion}", ` +
       `"Not?A_Brand";v="99.0.0.0"`
-    ses.webRequest.onBeforeSendHeaders((details, callback) => {
-      const h = details.requestHeaders
-      if (h['sec-ch-ua'] || h['Sec-Ch-Ua']) {
-        h['sec-ch-ua'] = brands
-        h['sec-ch-ua-full-version'] = `"${chromeVersion}"`
-        h['sec-ch-ua-full-version-list'] = brandsFull
-        delete h['Sec-Ch-Ua']
-        delete h['Sec-Ch-Ua-Full-Version']
-        delete h['Sec-Ch-Ua-Full-Version-List']
-      }
-      callback({ requestHeaders: h })
-    })
+    // сами заголовки ставим в обработчике блокировщика: Electron держит
+    // только один onBeforeSendHeaders на сессию
+    this.clientHints = { brands, brandsFull, platformName, chromeVersion }
 
     const autoAllow = new Set([
       'fullscreen',

@@ -57,6 +57,87 @@ module.exports = function devshot(_app, crunchy, delay = 3500) {
         console.log('DEV_FULL fullscreen:', c.win.isFullScreen())
       }
 
+      if (flags.includes('--dev-google') && c) {
+        c.navigate('https://accounts.google.com/signin')
+        await new Promise((r) => setTimeout(r, 7000))
+        const res = await c.activeTab.wc
+          .executeJavaScript(
+            "JSON.stringify({ brands: navigator.userAgentData && navigator.userAgentData.brands, platform: navigator.userAgentData && navigator.userAgentData.platform, url: location.href })"
+          )
+          .catch((e) => 'ERR ' + e.message)
+        console.log('GOOGLE', res)
+      }
+
+      if (flags.includes('--dev-headers-page') && c) {
+        c.navigate('https://httpbin.org/headers')
+        await new Promise((r) => setTimeout(r, 6000))
+        const body = await c.activeTab.wc
+          .executeJavaScript('document.body.innerText')
+          .catch((e) => 'ERR ' + e.message)
+        try {
+          const parsed = JSON.parse(body)
+          const h = parsed.headers || {}
+          const pick = (k) => Object.keys(h).find((x) => x.toLowerCase() === k)
+          for (const key of ['user-agent', 'sec-ch-ua', 'sec-ch-ua-full-version-list', 'sec-ch-ua-mobile', 'sec-ch-ua-platform']) {
+            const real = pick(key)
+            console.log('HDRP', key, '=', real ? h[real] : '(нет)')
+          }
+        } catch {
+          console.log('HDRP не разобрал:', String(body).slice(0, 160))
+        }
+        const uaData = await c.activeTab.wc
+          .executeJavaScript(
+            "JSON.stringify({ brands: navigator.userAgentData && navigator.userAgentData.brands, platform: navigator.userAgentData && navigator.userAgentData.platform })"
+          )
+          .catch((e) => 'ERR')
+        console.log('HDRP userAgentData:', uaData)
+      }
+
+      if (flags.includes('--dev-headers')) {
+        try {
+          const res = await crunchy.ses.fetch('https://httpbin.org/headers', { cache: 'no-store' })
+          const text = await res.text()
+          const parsed = JSON.parse(text)
+          const h = parsed.headers || {}
+          const pick = (k) => Object.keys(h).find((x) => x.toLowerCase() === k)
+          console.log('HDR status:', res.status)
+          for (const key of ['user-agent', 'sec-ch-ua', 'sec-ch-ua-full-version-list', 'sec-ch-ua-mobile', 'sec-ch-ua-platform']) {
+            const real = pick(key)
+            console.log('HDR', key, '=', real ? h[real] : '(нет)')
+          }
+        } catch (err) {
+          console.log('HDR ошибка:', err.message)
+        }
+      }
+
+      if (flags.includes('--dev-omni') && c) {
+        crunchy.history.add('https://example.com/buddy-test', 'buddy test query')
+        const wc = c.win.webContents
+        wc.focus()
+        await wc.executeJavaScript(
+          "(() => { const el = document.getElementById('url'); el.focus(); el.value = 'buddy'; el.dispatchEvent(new Event('input')); return true })()"
+        )
+        await new Promise((r) => setTimeout(r, 1800))
+        console.log('OMNI visible:', crunchy.omnibox.visible, '| items:', crunchy.omnibox.items.length)
+        if (crunchy.omnibox.visible) {
+          const popupWc = crunchy.omnibox.win.webContents
+          await popupWc.executeJavaScript(
+            "window.__picked = 'нет'; const orig = window.omni.pick;" +
+              "window.omni.pick = (i) => { window.__picked = i; return orig(i) }; 1"
+          )
+          const hit = await popupWc.executeJavaScript(
+            "(() => { const el = document.elementFromPoint(300, 33); return el ? el.className : 'null' })()"
+          )
+          console.log('OMNI под курсором:', hit)
+          popupWc.sendInputEvent({ type: 'mouseMove', x: 300, y: 33 })
+          popupWc.sendInputEvent({ type: 'mouseDown', x: 300, y: 33, button: 'left', clickCount: 1 })
+          popupWc.sendInputEvent({ type: 'mouseUp', x: 300, y: 33, button: 'left', clickCount: 1 })
+          await new Promise((r) => setTimeout(r, 1500))
+          const picked = await popupWc.executeJavaScript('String(window.__picked)')
+          console.log('OMNI picked:', picked, '| url:', c.activeTab && c.activeTab.url)
+        }
+      }
+
       if (flags.includes('--dev-default')) {
         const db = require('../src/main/default-browser')
         console.log('DEV_DEF before:', await db.isDefault())
@@ -228,6 +309,59 @@ module.exports = function devshot(_app, crunchy, delay = 3500) {
         c.navigate('crunchy://downloads')
         await new Promise((r) => setTimeout(r, 800))
         console.log('DEV_DL', JSON.stringify(crunchy.downloads.list().map((d) => ({ n: d.filename, s: d.state, p: d.path }))))
+      }
+
+      if (flags.includes('--dev-google') && c) {
+        c.navigate('https://accounts.google.com/signin')
+        await new Promise((r) => setTimeout(r, 7000))
+        const res = await c.activeTab.wc
+          .executeJavaScript(
+            "JSON.stringify({ brands: navigator.userAgentData && navigator.userAgentData.brands, platform: navigator.userAgentData && navigator.userAgentData.platform, url: location.href })"
+          )
+          .catch((e) => 'ERR ' + e.message)
+        console.log('GOOGLE', res)
+      }
+
+      if (flags.includes('--dev-headers-page') && c) {
+        c.navigate('https://httpbin.org/headers')
+        await new Promise((r) => setTimeout(r, 6000))
+        const body = await c.activeTab.wc
+          .executeJavaScript('document.body.innerText')
+          .catch((e) => 'ERR ' + e.message)
+        try {
+          const parsed = JSON.parse(body)
+          const h = parsed.headers || {}
+          const pick = (k) => Object.keys(h).find((x) => x.toLowerCase() === k)
+          for (const key of ['user-agent', 'sec-ch-ua', 'sec-ch-ua-full-version-list', 'sec-ch-ua-mobile', 'sec-ch-ua-platform']) {
+            const real = pick(key)
+            console.log('HDRP', key, '=', real ? h[real] : '(нет)')
+          }
+        } catch {
+          console.log('HDRP не разобрал:', String(body).slice(0, 160))
+        }
+        const uaData = await c.activeTab.wc
+          .executeJavaScript(
+            "JSON.stringify({ brands: navigator.userAgentData && navigator.userAgentData.brands, platform: navigator.userAgentData && navigator.userAgentData.platform })"
+          )
+          .catch((e) => 'ERR')
+        console.log('HDRP userAgentData:', uaData)
+      }
+
+      if (flags.includes('--dev-headers')) {
+        try {
+          const res = await crunchy.ses.fetch('https://httpbin.org/headers', { cache: 'no-store' })
+          const text = await res.text()
+          const parsed = JSON.parse(text)
+          const h = parsed.headers || {}
+          const pick = (k) => Object.keys(h).find((x) => x.toLowerCase() === k)
+          console.log('HDR status:', res.status)
+          for (const key of ['user-agent', 'sec-ch-ua', 'sec-ch-ua-full-version-list', 'sec-ch-ua-mobile', 'sec-ch-ua-platform']) {
+            const real = pick(key)
+            console.log('HDR', key, '=', real ? h[real] : '(нет)')
+          }
+        } catch (err) {
+          console.log('HDR ошибка:', err.message)
+        }
       }
 
       if (flags.includes('--dev-omni') && c) {

@@ -22,7 +22,7 @@ function hostOf(url) {
   return host.toLowerCase()
 }
 
-function attachAdblock(ses, settings, stats) {
+function attachAdblock(ses, settings, stats, extraHeaders) {
   const state = stats || { blocked: 0 }
 
   ses.webRequest.onBeforeRequest({ urls: ['*://*/*'] }, (details, callback) => {
@@ -41,6 +41,13 @@ function attachAdblock(ses, settings, stats) {
     if (settings.get('doNotTrack')) {
       requestHeaders.DNT = '1'
       requestHeaders['Sec-GPC'] = '1'
+    }
+    // Electron разрешает только один обработчик на событие, поэтому
+    // подмена client hints для Google живёт здесь, а не отдельно.
+    if (typeof extraHeaders === 'function') {
+      try {
+        extraHeaders(requestHeaders, details)
+      } catch {}
     }
     callback({ requestHeaders })
   })

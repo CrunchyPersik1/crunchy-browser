@@ -36,12 +36,19 @@ function render() {
     row.querySelector('.title').textContent = item.title || ''
     row.querySelector('.sub').textContent = item.subtitle || ''
     row.addEventListener('click', () => window.omni.pick(index))
-    row.addEventListener('mouseenter', () => {
-      active = index
-      render()
-    })
+    // только переключаем класс: полная перерисовка убивала элемент под курсором
+    // и click не срабатывал (mousedown был, а mouseup уже по другому узлу)
+    row.addEventListener('mouseenter', () => setActive(index))
     list.appendChild(row)
   })
+}
+
+function setActive(index) {
+  active = index
+  const rows = list.children
+  for (let i = 0; i < rows.length; i++) {
+    rows[i].classList.toggle('active', i === index)
+  }
 }
 
 window.omni.onData((data) => {
@@ -51,10 +58,7 @@ window.omni.onData((data) => {
   render()
 })
 
-window.omni.onHighlight((index) => {
-  active = index
-  render()
-})
+window.omni.onHighlight((index) => setActive(index))
 
 window.omni.onTheme((theme) => {
   document.documentElement.dataset.theme = theme === 'light' ? 'light' : 'dark'
