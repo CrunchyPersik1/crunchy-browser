@@ -22,15 +22,16 @@
 
 **Linux**
 
-В релизах лежат `CrunchyBrowser-1.0.0-x64.AppImage` и `.deb` (собираются на ubuntu-latest):
+В релизах лежат `CrunchyBrowser-1.0.0-x86_64.AppImage` и `CrunchyBrowser-1.0.0-amd64.deb`
+(собираются на ubuntu-latest):
 
 ```bash
 # AppImage — ничего ставить не надо
-chmod +x CrunchyBrowser-1.0.0-x64.AppImage
-./CrunchyBrowser-1.0.0-x64.AppImage
+chmod +x CrunchyBrowser-1.0.0-x86_64.AppImage
+./CrunchyBrowser-1.0.0-x86_64.AppImage
 
 # или deb
-sudo dpkg -i CrunchyBrowser-1.0.0-x64.deb
+sudo dpkg -i CrunchyBrowser-1.0.0-amd64.deb
 ```
 
 > Linux-сборка сделана на CI и вживую мной не запускалась — Linux под рукой не было.
