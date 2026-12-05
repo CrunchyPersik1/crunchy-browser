@@ -37,12 +37,3 @@ jobs:
         run: |
           gh release upload "${{ inputs.tag || github.ref_name }}" \
             dist/*.AppImage dist/*.deb --clobber
-
-      - name: Сохранить пакеты как артефакт
-        uses: actions/upload-artifact@v5
-        with:
-          name: linux-packages
-          path: |
-            dist/*.AppImage
-            dist/*.deb
-          retention-days: 14
