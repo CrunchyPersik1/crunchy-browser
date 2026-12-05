@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <title>Настройки</title>
+    <link rel="stylesheet" href="crunchy://assets/css/theme.css" />
+    <link rel="stylesheet" href="crunchy://assets/css/pages.css" />
+  </head>
+  <body>
+    <div class="page">
+      <div class="page-head">
+        <div>
+          <h1>Настройки</h1>
+          <div class="sub">Всё сохраняется сразу, перезапуск не нужен</div>
+        </div>
+        <button class="btn ghost" id="toNewTab">На новую вкладку</button>
+      </div>
+
+      <div class="section">
+        <h2>Внешний вид</h2>
+        <div class="list">
+          <div class="setting">
+            <div class="grow">
+              <div class="label">Тема</div>
+              <div class="hint">Тёмно-персиковая или бело-персиковая</div>
+            </div>
+            <div class="segmented" id="themeSwitch">
+              <button data-value="dark">Тёмная</button>
+              <button data-value="light">Светлая</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="section">
+        <h2>Поиск</h2>
+        <div class="list">
+          <div class="setting">
+            <div class="grow">
+              <div class="label">Поисковая система</div>
+              <div class="hint">Используется для запросов из адресной строки и с новой вкладки</div>
+            </div>
+            <select class="input" id="engine">
+              <option value="google">Google</option>
+              <option value="ddg">DuckDuckGo</option>
+              <option value="yandex">Яндекс</option>
+              <option value="bing">Bing</option>
+              <option value="youtube">YouTube</option>
+              <option value="github">GitHub</option>
+            </select>
+          </div>
+          <div class="setting">
+            <div class="grow">
+              <div class="label">Подсказки при вводе</div>
+              <div class="hint">Запрашивает варианты у поисковика по мере набора</div>
+            </div>
+            <div class="switch" data-key="suggest"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="section">
+        <h2>Сеть и прокси</h2>
+        <div class="list">
+          <div class="setting">
+            <div class="grow">
+              <div class="label">Выход в интернет</div>
+              <div class="hint" id="netInfo">Проверяю…</div>
+            </div>
+            <button class="btn small ghost" id="netRefresh">Обновить</button>
+          </div>
+
+          <div class="setting">
+            <div class="grow">
+              <div class="label">Режим</div>
+              <div class="hint">Для YouTube в России нужен прокси или VPN. «Системный» берёт настройки Windows</div>
+            </div>
+            <div class="segmented" id="proxyMode">
+              <button data-value="system">Системный</button>
+              <button data-value="direct">Напрямую</button>
+              <button data-value="pac">PAC</button>
+              <button data-value="manual">Вручную</button>
+            </div>
+          </div>
+
+          <div class="setting" id="proxyPacRow" style="display: none">
+            <div class="grow">
+              <div class="label">Адрес PAC-файла</div>
+              <div class="hint">Ссылка вида http://сервер/proxy.pac</div>
+            </div>
+            <input class="input" id="proxyPacUrl" placeholder="http://127.0.0.1:8080/proxy.pac" style="max-width: 320px" />
+          </div>
+
+          <div class="setting" id="proxyManualRow" style="display: none; flex-direction: column; align-items: stretch; gap: 10px">
+            <div class="btn-row">
+              <select class="input" id="proxyScheme" style="width: 130px">
+                <option value="http">HTTP</option>
+                <option value="https">HTTPS</option>
+                <option value="socks5">SOCKS5</option>
+              </select>
+              <input class="input" id="proxyHost" placeholder="host, например 127.0.0.1" style="flex: 1" />
+              <input class="input" id="proxyPort" placeholder="порт" style="width: 100px" />
+            </div>
+            <div class="btn-row">
+              <input class="input" id="proxyUser" placeholder="логин (если требуется)" style="flex: 1" />
+              <input class="input" id="proxyPass" type="password" placeholder="пароль" style="flex: 1" />
+            </div>
+          </div>
+
+          <div class="setting">
+            <div class="grow">
+              <div class="label">Проверка соединения</div>
+              <div class="hint" id="proxyTestResult">Запрос к youtube.com через текущие настройки</div>
+            </div>
+            <button class="btn small" id="proxyTest">Проверить</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="section">
+        <h2>YouTube</h2>
+        <div class="list">
+          <div class="setting">
+            <div class="grow">
+              <div class="label">Пропускать рекламу</div>
+              <div class="hint">Проматывает рекламные вставки и закрывает баннеры поверх видео</div>
+            </div>
+            <div class="switch" data-key="skipYoutubeAds"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="section">
+        <h2>Приватность</h2>
+        <div class="list">
+          <div class="setting">
+            <div class="grow">
+              <div class="label">Блокировать рекламу и трекеры</div>
+              <div class="hint">Список рекламных доменов, блок на уровне сети. Отключите, если сайт сломался</div>
+            </div>
+            <div class="switch" data-key="adblock"></div>
+          </div>
+          <div class="setting">
+            <div class="grow">
+              <div class="label">Do Not Track</div>
+              <div class="hint">Отправлять сайтам заголовок DNT и Sec-GPC</div>
+            </div>
+            <div class="switch" data-key="doNotTrack"></div>
+          </div>
+          <div class="setting">
+            <div class="grow">
+              <div class="label">Очистка данных</div>
+              <div class="hint">Кэш, cookies, история, пароли — по отдельности</div>
+            </div>
+            <div class="btn-row">
+              <button class="btn small" id="clearCache">Кэш</button>
+              <button class="btn small" id="clearCookies">Cookies</button>
+              <button class="btn small danger" id="clearAll">Удалить всё</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="section">
+        <h2>Пароли</h2>
+        <div id="pwWarning"></div>
+        <div class="list">
+          <div class="setting">
+            <div class="grow">
+              <div class="label">Сохранять пароли</div>
+              <div class="hint">Предлагать сохранить пароль после входа на сайт</div>
+            </div>
+            <div class="switch" data-key="savePasswords"></div>
+          </div>
+          <div class="setting">
+            <div class="grow">
+              <div class="label">Подставлять пароли в формы</div>
+              <div class="hint">Заполняет логин и пароль при клике на поле входа</div>
+            </div>
+            <div class="switch" data-key="autofill"></div>
+          </div>
+          <div class="setting">
+            <div class="grow">
+              <div class="label">Менеджер паролей</div>
+              <div class="hint">Список сохранённых входов, просмотр и удаление</div>
+            </div>
+            <button class="btn small" id="openPasswords">Открыть</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="section">
+        <h2>Загрузки</h2>
+        <div class="list">
+          <div class="setting">
+            <div class="grow">
+              <div class="label">Папка для загрузок</div>
+              <div class="hint mono" id="downloadDir">—</div>
+            </div>
+            <button class="btn small" id="chooseDir">Изменить</button>
+          </div>
+          <div class="setting">
+            <div class="grow">
+              <div class="label">Спрашивать место для каждого файла</div>
+              <div class="hint">Открывать диалог сохранения вместо автосохранения в папку</div>
+            </div>
+            <div class="switch" data-key="askWhereToSave"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="section">
+        <h2>Вкладки</h2>
+        <div class="list">
+          <div class="setting">
+            <div class="grow">
+              <div class="label">Восстанавливать вкладки при запуске</div>
+              <div class="hint">Открыть те же страницы, что были при закрытии</div>
+            </div>
+            <div class="switch" data-key="restoreSession"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="section">
+        <h2>Расширения</h2>
+        <div class="list">
+          <div class="setting">
+            <div class="grow">
+              <div class="label">Управление расширениями</div>
+              <div class="hint">Установка из Chrome Web Store по ID, из .crx или папкой</div>
+            </div>
+            <button class="btn small" id="openExtensions">Открыть</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="section">
+        <h2>О браузере</h2>
+        <div class="list">
+          <div class="setting">
+            <div class="grow">
+              <div class="label" id="versionLabel">CrunchyBrowser</div>
+              <div class="hint" id="engineLabel">—</div>
+            </div>
+            <button class="btn small" id="openAbout">Подробнее</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script src="crunchy://assets/js/ui.js"></script>
+    <script src="crunchy://assets/js/settings.js"></script>
+  </body>
+</html>

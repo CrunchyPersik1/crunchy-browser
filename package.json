@@ -1,0 +1,82 @@
+{
+  "name": "crunchy-browser",
+  "productName": "CrunchyBrowser",
+  "version": "1.0.0",
+  "description": "CrunchyBrowser — быстрый браузер на Chromium",
+  "main": "src/main/main.js",
+  "author": "CrunchyPersik1",
+  "license": "MIT",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win nsis --x64",
+    "icon": "node tools/makeicon.js"
+  },
+  "dependencies": {
+    "adm-zip": "^0.5.16",
+    "electron-chrome-extensions": "^4.10.0"
+  },
+  "devDependencies": {
+    "electron": "^45.6.1",
+    "electron-builder": "^26.18.0",
+    "png-to-ico": "^3.0.2",
+    "sharp": "^0.35.6"
+  },
+  "build": {
+    "appId": "com.crunchy.browser",
+    "productName": "CrunchyBrowser",
+    "copyright": "CrunchyBrowser",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "src/**/*",
+      "package.json",
+      "!**/*.map",
+      "!**/{test,tests,docs,example,examples}/**"
+    ],
+    "asar": true,
+    "asarUnpack": [
+      "node_modules/electron-chrome-extensions/dist/**"
+    ],
+    "compression": "maximum",
+    "win": {
+      "icon": "build/icon.ico",
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "artifactName": "CrunchyBrowser-Setup-${version}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowElevation": true,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "CrunchyBrowser",
+      "uninstallDisplayName": "CrunchyBrowser",
+      "deleteAppDataOnUninstall": false,
+      "installerIcon": "build/icon.ico",
+      "uninstallerIcon": "build/icon.ico",
+      "installerHeaderIcon": "build/icon.ico"
+    }
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/CrunchyPersik1/crunchy-browser.git"
+  },
+  "homepage": "https://github.com/CrunchyPersik1/crunchy-browser",
+  "bugs": {
+    "url": "https://github.com/CrunchyPersik1/crunchy-browser/issues"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

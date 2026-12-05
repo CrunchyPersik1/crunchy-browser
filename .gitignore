@@ -1,0 +1,14 @@
+node_modules/
+dist/
+build/icons/
+
+# артефакты отладки
+shot*.png
+crop*.png
+*.log
+*.tmp
+
+# служебное ОС
+.DS_Store
+Thumbs.db
+desktop.ini

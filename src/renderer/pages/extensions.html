@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <title>Расширения</title>
+    <link rel="stylesheet" href="crunchy://assets/css/theme.css" />
+    <link rel="stylesheet" href="crunchy://assets/css/pages.css" />
+  </head>
+  <body>
+    <div class="page">
+      <div class="page-head">
+        <div>
+          <h1>Расширения</h1>
+          <div class="sub" id="summary">—</div>
+        </div>
+        <div class="btn-row">
+          <button class="btn small" id="fromFolder">Из папки</button>
+          <button class="btn small" id="fromFile">Из .crx</button>
+        </div>
+      </div>
+
+      <div class="section">
+        <h2>Установить из Chrome Web Store</h2>
+        <div class="searchbar" style="padding-right: 6px">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="color: var(--muted)">
+            <circle cx="11" cy="11" r="6.5" />
+            <path d="M16 16l4.5 4.5" />
+          </svg>
+          <input id="extId" placeholder="ID расширения, например uBlock Origin: cjpalhdlnbpafiamejdnhcphjbkeiagm" spellcheck="false" />
+          <button class="btn small primary" id="installById">Установить</button>
+        </div>
+        <div class="muted" style="font-size: 12px; margin-top: -6px">
+          ID виден в адресе страницы расширения на chromewebstore.google.com — 32 символа после «detail/».
+          Часть расширений использует API, которых нет в Electron, и может работать не полностью.
+        </div>
+      </div>
+
+      <div class="section">
+        <h2>Установленные</h2>
+        <div class="list" id="list"></div>
+      </div>
+    </div>
+
+    <script src="crunchy://assets/js/ui.js"></script>
+    <script src="crunchy://assets/js/extensions.js"></script>
+  </body>
+</html>

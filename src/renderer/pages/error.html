@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <title>Не удалось открыть страницу</title>
+    <link rel="stylesheet" href="crunchy://assets/css/theme.css" />
+    <link rel="stylesheet" href="crunchy://assets/css/pages.css" />
+    <style>
+      .err {
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 40px 24px;
+      }
+      .err-box {
+        max-width: 480px;
+        text-align: center;
+      }
+      .err-ico {
+        width: 68px;
+        height: 68px;
+        border-radius: 20px;
+        margin: 0 auto 22px;
+        display: grid;
+        place-items: center;
+        background: var(--accent-soft);
+        border: 1px solid var(--accent-line);
+        color: var(--accent);
+      }
+      .err h1 {
+        font-size: 21px;
+        font-weight: 620;
+        margin: 0 0 10px;
+      }
+      .err p {
+        color: var(--muted);
+        font-size: 13.5px;
+        line-height: 1.6;
+        margin: 0 0 8px;
+        word-break: break-word;
+      }
+      .err .code {
+        font-family: var(--mono);
+        font-size: 11.5px;
+        color: var(--muted);
+        margin-top: 14px;
+      }
+      .err .btn-row {
+        justify-content: center;
+        margin-top: 22px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="err">
+      <div class="err-box">
+        <div class="err-ico">
+          <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="9" />
+            <path d="M12 7.5v5.5" />
+            <path d="M12 16.5v.1" />
+          </svg>
+        </div>
+        <h1 id="title">Страница не открылась</h1>
+        <p id="desc">Проверьте адрес и подключение к интернету.</p>
+        <p id="url" class="mono" style="color: var(--text-soft)"></p>
+        <div class="code" id="code"></div>
+        <div class="btn-row">
+          <button class="btn primary" id="retry">Попробовать снова</button>
+          <button class="btn ghost" id="home">На новую вкладку</button>
+        </div>
+      </div>
+    </div>
+
+    <script src="crunchy://assets/js/ui.js"></script>
+    <script src="crunchy://assets/js/error.js"></script>
+  </body>
+</html>
