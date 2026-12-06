@@ -13,3 +13,5 @@ crop*.png
 Thumbs.db
 desktop.ini
 dist-build/
+dist-out/
+dist-build/

@@ -57,6 +57,27 @@ module.exports = function devshot(_app, crunchy, delay = 3500) {
         console.log('DEV_FULL fullscreen:', c.win.isFullScreen())
       }
 
+      if (flags.includes('--dev-proxy-pac')) {
+        const s = crunchy.settings
+        s.set('proxyMode', 'manual')
+        s.set('proxyScheme', 'socks5')
+        s.set('proxyHost', '127.0.0.1')
+        s.set('proxyPort', '1080')
+        s.set('proxyOnlySites', 'youtube.com, googlevideo.com')
+        await crunchy.proxy.applyFromSettings(s)
+        const yt = await crunchy.ses.resolveProxy('https://www.youtube.com/watch?v=1')
+        const ex = await crunchy.ses.resolveProxy('https://example.com/')
+        console.log('PAC youtube →', yt)
+        console.log('PAC example →', ex)
+        try {
+          const res = await crunchy.ses.fetch(crunchy.proxy.pac.url, { cache: 'no-store' })
+          const text = await res.text()
+          console.log('PAC файл:', text.replace(/\s+/g, ' ').slice(0, 260))
+        } catch (err) {
+          console.log('PAC ошибка:', err.message)
+        }
+      }
+
       if (flags.includes('--dev-signin') && c) {
         c.navigate('https://accounts.google.com/signin')
         await new Promise((r) => setTimeout(r, 6000))
@@ -313,6 +334,8 @@ module.exports = function devshot(_app, crunchy, delay = 3500) {
           .executeJavaScript(
             `JSON.stringify({
               importSection: !!document.querySelector('#importYandex'),
+              proxyOnly: !!document.querySelector('#proxyOnly'),
+              proxyOnlyValue: (document.querySelector('#proxyOnly') || {}).value,
               passBtn: !!document.querySelector('#importPass'),
               hasApi: !!(window.crunchy && window.crunchy.importData),
               sections: [...document.querySelectorAll('h2')].map(h => h.textContent)
@@ -367,6 +390,7 @@ module.exports = function devshot(_app, crunchy, delay = 3500) {
         await new Promise((r) => setTimeout(r, 800))
         console.log('DEV_DL', JSON.stringify(crunchy.downloads.list().map((d) => ({ n: d.filename, s: d.state, p: d.path }))))
       }
+
 
       if (flags.includes('--dev-signin') && c) {
         c.navigate('https://accounts.google.com/signin')

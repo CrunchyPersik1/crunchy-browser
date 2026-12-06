@@ -33,6 +33,7 @@ function paintProxy() {
   $('proxyScheme').value = settings.proxyScheme || 'http'
   $('proxyHost').value = settings.proxyHost || ''
   $('proxyPort').value = settings.proxyPort || ''
+  $('proxyOnly').value = settings.proxyOnlySites || ''
   $('proxyUser').value = settings.proxyUser || ''
   $('proxyPass').value = ''
   $('proxyPass').placeholder = settings.proxyPass ? 'пароль сохранён' : 'пароль'
@@ -64,6 +65,7 @@ $('proxyPacUrl').addEventListener('change', () => setKey('proxyPacUrl', $('proxy
 $('proxyScheme').addEventListener('change', () => setKey('proxyScheme', $('proxyScheme').value))
 $('proxyHost').addEventListener('change', () => setKey('proxyHost', $('proxyHost').value.trim()))
 $('proxyPort').addEventListener('change', () => setKey('proxyPort', $('proxyPort').value.trim()))
+$('proxyOnly').addEventListener('change', () => setKey('proxyOnlySites', $('proxyOnly').value.trim()))
 $('proxyUser').addEventListener('change', () => setKey('proxyUser', $('proxyUser').value.trim()))
 $('proxyPass').addEventListener('change', () => setKey('proxyPass', $('proxyPass').value))
 

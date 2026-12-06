@@ -27,6 +27,24 @@ function buildProxyRules(rules) {
 }
 
 /**
+ * PAC: через прокси идём только на перечисленные домены, остальное — напрямую.
+ * Так Ютуб можно пустить через прокси, не заворачивая весь трафик.
+ */
+function buildPac(proxyLine, hosts) {
+  const list = hosts
+    .map((h) => String(h || '').trim().toLowerCase().replace(/^https?:\/\//, '').replace(/\/.*$/, ''))
+    .filter(Boolean)
+  return `function FindProxyForURL(url, host) {
+  var list = ${JSON.stringify(list)};
+  for (var i = 0; i < list.length; i++) {
+    var d = list[i];
+    if (host === d || dnsDomainIs(host, "." + d)) return "${proxyLine}";
+  }
+  return "DIRECT";
+}`
+}
+
+/**
  * Реализация chrome.proxy поверх session.setProxy.
  * Расширения-прокси (uBoost и подобные) задают PAC строкой — раздаём её локально.
  */
@@ -58,8 +76,24 @@ class ProxyManager {
         const scheme = settings.get('proxyScheme') || 'http'
         const host = String(settings.get('proxyHost') || '').trim()
         const port = String(settings.get('proxyPort') || '').trim()
+        const only = String(settings.get('proxyOnlySites') || '').trim()
         if (!host) {
           await this.session.setProxy({ mode: 'direct' })
+        } else if (only) {
+          // Прокси только для перечисленных сайтов (например, Ютуб):
+          // Electron умеет лишь URL PAC-файла, поэтому раздаём его локально.
+          const proxyLine =
+            scheme === 'socks5'
+              ? `SOCKS5 ${host}:${port || 1080}`
+              : scheme === 'https'
+                ? `HTTPS ${host}:${port || 443}`
+                : `PROXY ${host}:${port || 80}`
+          await this.pac.start()
+          this.pac.set(buildPac(proxyLine, only.split(',')))
+          await this.session.setProxy({
+            mode: 'pac_script',
+            pacScript: this.pac.url
+          })
         } else {
           const prefix =
             scheme === 'socks5' ? 'socks5://' : scheme === 'https' ? 'https://' : ''
